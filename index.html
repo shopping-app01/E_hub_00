@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E_HUB Store</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family: Arial, sans-serif; }
+body { background:#f5f5f5; padding-bottom:70px; }
+#welcomeScreen { position: fixed; top:0; left:0; width:100%; height:100%; background: #2563eb; display:flex; align-items:center; justify-content:center; z-index:9999; animation: fadeOut 1s 4s forwards; }
+.circle { width:200px; height:200px; background:white; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:18px; animation: zoomIn 1s; color:#2563eb; }
+@keyframes fadeOut { to { opacity:0; visibility:hidden; } }
+@keyframes zoomIn { from { transform:scale(0); } to { transform:scale(1); } }
+header { background:white; padding:12px 15px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 5px #ccc; position:sticky; top:0; z-index:100; }
+header h2 { color:#2563eb; font-size:20px; }
+.help { font-size:22px; cursor:pointer; color:red; }
+#products { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; padding:10px; }
+.card { background:white; border-radius:10px; padding:8px; box-shadow:0 1px 4px rgba(0,0,0,0.1); }
+.card img { width:100%; height:140px; object-fit:cover; border-radius:8px; background:#eee; }
+.card h4 { margin:6px 0 3px; font-size:14px; font-weight:600; color:#333; }
+.card p { color:#16a34a; font-weight:bold; font-size:16px; margin-bottom:6px; }
+.btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.btns button { border:none; padding:8px; border-radius:6px; font-size:12px; cursor:pointer; font-weight:600; }
+.buy-now { background:#facc15; color:black; grid-column:1/3; }
+.add-cart { background:#2563eb; color:white; }
+.view { background:#f97316; color:white; }
+.size-btn { background:#7c3aed; color:white; grid-column:1/3; }
+.size-options { display:none; grid-template-columns:repeat(5,1fr); gap:5px; margin-top:5px; grid-column:1/3; }
+.size-options button { background:white; color:black; border:1px solid #ccc; padding:5px; font-size:11px; border-radius:4px; }
+.size-options button.active { background:#facc15; border:2px solid black; font-weight:bold; }
+.footer { position:fixed; bottom:0; left:0; width:100%; background:white; display:flex; justify-content:space-around; padding:10px; box-shadow:0 -2px 5px #ccc; }
+.footer button { border:none; background:none; font-size:13px; cursor:pointer; text-align:center; color:#333; }
+.footer small { display:block; font-size:10px; color:gray; }
+#toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:black; color:white; padding:8px 16px; border-radius:20px; display:none; z-index:10000; font-size:14px; }
+#orderConfirm, #productModal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); display:none; align-items:center; justify-content:center; z-index:9998; }
+#orderConfirm div, #productModal div { background:white; padding:20px; border-radius:12px; text-align:center; width:90%; max-width:400px; max-height:90%; overflow-y:auto; }
+.payment-btns { display:grid; gap:8px; margin:15px 0; }
+.payment-btns button { background:#facc15; color:black; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:15px; cursor:pointer; }
+.qr-box { margin:15px 0; padding:15px; border:2px solid #2563eb; border-radius:10px; display:none; background:#eff6ff; }
+.qr-box img { width:180px; height:180px; border-radius:8px; }
+.upload-btn { background:#2563eb; color:white; border:none; padding:12px; border-radius:8px; font-weight:bold; font-size:15px; cursor:pointer; width:100%; margin-top:10px; }
+#previewImg { max-width:120px; margin:10px auto; display:none; border-radius:8px; border:2px solid #16a34a; }
+.input-field { width:100%; padding:10px; margin:5px 0; border:1px solid #ccc; border-radius:6px; font-size:14px; }
+#orderSummary { margin:10px 0; color:#2563eb; font-size:16px; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div id="welcomeScreen"><div class="circle">WELCOME TO E_HUB</div></div>
+
+<header>
+  <h2>E_HUB</h2>
+  <span class="help" onclick="window.open('https://instagram.com/e_hub_00', '_blank')">❓</span>
+</header>
+
+<div id="products">Loading products...</div>
+
+<div class="footer">
+  <button onclick="window.scrollTo({top:0, behavior:'smooth'})">🏠 Home</button>
+  <button onclick="showOrders()">📦 My Order<br><small id="deliveryText">7 days me product aa jayega</small></button>
+</div>
+
+<div id="toast"></div>
+
+<div id="orderConfirm">
+  <div>
+    <h2>📝 Order Details Bharo</h2>
+    <input type="text" id="custName" class="input-field" placeholder="Apna Pura Naam *">
+    <input type="tel" id="custPhone" class="input-field" placeholder="Mobile Number *">
+    <textarea id="custAddress" class="input-field" placeholder="Pura Address - Ghar, Gali, City, Pin code *" style="height:60px;"></textarea>
+    <h3 id="orderSummary"></h3>
+    <h2>💳 Payment Karo</h2>
+    <div class="payment-btns">
+      <button onclick="paySelect('PhonePe')">PhonePe</button>
+      <button onclick="paySelect('GPay')">GPay</button>
+      <button onclick="paySelect('Paytm')">Paytm</button>
+      <button onclick="paySelect('Cash on Delivery')">Cash on Delivery</button>
+    </div>
+    <div class="qr-box" id="qrBox">
+      <h4>QR Scan Karke Pay Karo</h4>
+      <img src="https://i.postimg.cc/j2x8TbDW/IMG-20260615-231305.jpg" alt="UPI QR">
+      <p><b>UPI ID: 9523554788@ybl</b></p>
+    </div>
+    <div id="uploadSection" style="display:none;">
+      <img id="previewImg">
+      <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="previewFile()">
+      <button class="upload-btn" onclick="document.getElementById('fileInput').click()">📷 Screenshot Upload</button>
+      <button onclick="confirmOrder()" style="background:#16a34a; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; width:100%; margin-top:10px;">✅ Order Confirm</button>
+    </div>
+    <button onclick="closeOrder()" style="background:gray; color:white; border:none; padding:8px; border-radius:6px; width:100%; margin-top:10px;">Cancel</button>
+  </div>
+</div>
+
+<div id="productModal">
+  <div>
+    <img id="modalImg" style="width:100%; max-height:250px; object-fit:contain; border-radius:8px;">
+    <h3 id="modalName" style="margin:10px 0;"></h3>
+    <p id="modalPrice" style="color:green; font-weight:bold; font-size:18px;"></p>
+    <button onclick="document.getElementById('productModal').style.display='none'" style="background:#2563eb; color:white; border:none; padding:8px 15px; border-radius:6px; margin-top:10px;">Band Karo</button>
+  </div>
+</div>
+
+<script>
+const products = [
+{img: "https://i.postimg.cc/t73Mmc0G/IMG-20260614-191341.jpg", name: " menShirt checked pack of 1", price: 299},
+{img: "https://i.postimg.cc/dD2xSxb8/IMG-20260614-191351.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/XBk1GrfR/IMG-20260614-191457.jpg", name: "menShirt pack of 1", price: 189},
+{img: "https://i.postimg.cc/wRQ4y1XP/IMG-20260614-191513.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/0KsHyYwQ/IMG-20260614-191522.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/hzx5nyfB/IMG-20260614-191533.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/CZ9QWTLT/IMG-20260614-191543.jpg", name: "menShirt pack of 1", price: 189},
+{img: "https://i.postimg.cc/d7gxzPtY/IMG-20260614-191553.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/rdDHnFTf/IMG-20260614-191608.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/NyKnJft9/IMG-20260614-191633.jpg", name: "menShirt pack of 1", price: 180},
+{img: "https://i.postimg.cc/CZR2PL0h/IMG-20260614-191642.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/5HXr7NJ2/IMG-20260614-211641.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/bZCM9S7y/IMG-20260614-211655.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/WdWKwqBP/IMG-20260614-211705.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/nXR5G96N/IMG-20260614-211734.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/3kS6F0Ps/IMG-20260614-211750.jpg", name: "menShirt pack of 1", price: 399},
+{img: "https://i.postimg.cc/0zW30KL4/IMG-20260614-211811.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/nXcgmGwy/IMG-20260614-211916.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/rDF34NYH/IMG-20260614-211932.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/cv423B55/IMG-20260614-212008.jpg", name: "menShirt pack of 1", price: 399},
+{img: "https://i.postimg.cc/MnKNBmr9/IMG-20260614-212037.jpg", name: "menShirt pack of 2", price: 399},
+{img: "https://i.postimg.cc/9DFK9YNp/IMG-20260614-212050.jpg", name: "Shirt 22", price: 399},
+{img: "https://i.postimg.cc/87P9vmnR/IMG-20260614-212131.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/685gZf1V/IMG-20260614-212143.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/1fKb4jM8/IMG-20260614-212.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/mtSKh5VR/IMG-20260614-212230.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/nCx6FJK8/IMG-20260614-212245.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/0rDT1Qw3/IMG-20260614-212259.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/BtHrf6KM/IMG-20260614-212328.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/YjY5B9Wf/IMG-20260614-212343.jpg", name: "menShirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/3WmsQRvm/IMG-20260614-212408.jpg", name: "men shirt pack of 1", price: 349},
+{img: "https://i.postimg.cc/xqMwVCzX/Screenshot-20260615-111511.jpg", name: "Cargo jeans for men", price: 499},
+{img: "https://i.postimg.cc/ctR2R9WZ/Screenshot-20260615-111525.jpg", name: "Cargo jeans for men", price: 499},
+{img: "https://i.postimg.cc/BPTkTY3f/Screenshot-20260615-111537.jpg", name: "Cargo jeans for men", price: 499},
+{img: "https://i.postimg.cc/V0qpqG8g/Screenshot-20260615-111618.jpg", name: "jeans for men", price: 799},
+{img: "https://i.postimg.cc/sGYqY6rY/Screenshot-20260615-111631.jpg", name: "jeans for men", price: 749},
+{img: "https://i.postimg.cc/K3SCgXdP/Screenshot-20260615-111644.jpg", name: "jeans for men", price: 749},
+{img: "https://i.postimg.cc/JHVSBw9k/Screenshot-20260615-111657.jpg", name: " jeans for men", price: 799},
+{img: "https://i.postimg.cc/BP9R1WdX/Screenshot-20260615-111709.jpg", name: " jeans for men", price: 749},
+{img: "https://i.postimg.cc/SYFHz0wR/Screenshot-20260615-111721.jpg", name: " jeans for men", price: 749},
+{img: "https://i.postimg.cc/bD2KJYFD/Screenshot-20260615-111732.jpg", name: " jeans for men", price: 799},
+{img: "https://i.postimg.cc/CBfW1M6z/Screenshot-20260615-111745.jpg", name: "jeans for men", price: 749},
+{img: "https://i.postimg.cc/N9rWMGPf/Screenshot-20260615-111816.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/YGmJ92Dy/Screenshot-20260615-111828.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/cKzp0thz/Screenshot-20260615-111839.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/Ff6MNkpp/Screenshot-20260615-111857.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/sBLksGm7/Screenshot-20260615-111913.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/bGr779xQ/Screenshot-20260615-111927.jpg", name: "Cargo pants for men", price: 599},
+{img: "https://i.postimg.cc/t1JKKN37/Screenshot-20260615-112058.jpg", name: "Shoes 49", price: 499},
+{img: "https://i.postimg.cc/4KyDDQ6d/Screenshot-20260615-112131.jpg", name: "Shoes 50", price: 499},
+{img: "https://i.postimg.cc/1gXkkrGS/Screenshot-20260615-112149.jpg", name: "Shoes 51", price: 499},
+{img: "https://i.postimg.cc/v1TJJtrd/Screenshot-20260615-112159.jpg", name: "Shoes 52", price: 499},
+{img: "https://i.postimg.cc/Sng01vMN/Screenshot-20260615-112209.jpg", name: "Shoes 53", price: 499},
+{img: "https://i.postimg.cc/DSxVpMXF/Screenshot-20260615-112223.jpg", name: "Shoes 54", price: 499},
+{img: "https://i.postimg.cc/3ktMfcvH/Screenshot-20260615-112249.jpg", name: "Shoes 55", price: 499},
+{img: "https://i.postimg.cc/yDLqpbZ4/Screenshot-20260615-113158.jpg", name: "Watch 56", price: 299},
+{img: "https://i.postimg.cc/QFfLYyWw/Screenshot-20260615-113230.jpg", name: "Watch 57", price: 249},
+{img: "https://i.postimg.cc/pmsNc6n7/Screenshot-20260615-113240.jpg", name: "Watch 58", price: 349},
+{img: "https://i.postimg.cc/JspwY2B2/Screenshot-20260615-113300.jpg", name: "Watch 59", price: 399},
+{img: "https://i.postimg.cc/pmsNc6nq/Screenshot-20260615-113341.jpg", name: "Watch 60", price: 449},
+{img: "https://i.postimg.cc/QF8Gb3VP/Screenshot-20260615-113425.jpg", name: "Watch 61", price: 199},
+{img: "https://i.postimg.cc/w1q8Vp3W/Screenshot-20260615-113442.jpg", name: "Watch 62", price: 299},
+{img: "https://i.postimg.cc/bZycThdg/Screenshot-20260615-113506.jpg", name: "Watch 63", price: 249},
+{img: "https://i.postimg.cc/sMjdcr17/Screenshot-20260615-113616.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/21kRwD3n/Screenshot-20260615-113628.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/fVznKNkS/Screenshot-20260615-113636.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/DSvkgTmX/Screenshot-20260615-113658.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/MvbJVTZX/Screenshot-20260615-113715.jpg", name: "men pursr", price: 100},
+{img: "https://i.postimg.cc/SJ7bCsQJ/Screenshot-20260615-113724.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/K4T2cfdN/Screenshot-20260615-113735.jpg", name: "men purse", price: 100},
+{img: "https://i.postimg.cc/WtZvp8Q8/Screenshot-20260615-113744.jpg", name: "Bag 71", price: 100},
+{img: "https://i.postimg.cc/7GFrMJTZ/Screenshot-20260615-113842.jpg", name: "Bag for school", price: 499},
+{img: "https://i.postimg.cc/344HvFWM/Screenshot-20260615-113854.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/McrSHF6t/Screenshot-20260615-113906.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/d7SY3xsC/Screenshot-20260615-113917.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/5HkVyR4t/Screenshot-20260615-113925.jpg", name: "school bag", price: 4999},
+{img: "https://i.postimg.cc/7CL4xkkY/Screenshot-20260615-113933.jpg", name: "school bag ", price: 499},
+{img: "https://i.postimg.cc/68cwJQDX/Screenshot-20260615-113953.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/Bj4sVF7H/Screenshot-20260615-114002.jpg", name: "school bag ", price: 499},
+{img: "https://i.postimg.cc/87ND0vXk/Screenshot-20260615-114013.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/ppDRCCCL/Screenshot-20260615-114026.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/56wbgg3h/Screenshot-20260615-114041.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/D8qn66gj/Screenshot-20260615-114053.jpg", name: "School bag", price: 399},
+{img: "https://i.postimg.cc/3dM32VgF/Screenshot-20260615-114104.jpg", name: "School bag", price: 449},
+{img: "https://i.postimg.cc/Mvkz1NyV/Screenshot-20260615-114115.jpg", name: "school bag", price: 499},
+{img: "https://i.postimg.cc/hQmgH1qx/Screenshot-20260615-114327.jpg", name: "Water bottel plastic", price: 199},
+{img: "https://i.postimg.cc/ZB247DXv/Screenshot-20260615-114340.jpg", name: "Water bottle stanless steel pack of 1", price: 249},
+{img: "https://i.postimg.cc/ftpD2g1s/Screenshot-20260615-114513.jpg", name: "fash wash", price: 349},
+{img: "https://i.postimg.cc/ZB247D2g/Screenshot-20260615-114523.jpg", name: "facewash", price: 399},
+{img: "https://i.postimg.cc/PpPdMkVn/Screenshot-20260615-114548.jpg", name: "face wash", price: 449},
+{img: "https://i.postimg.cc/HcVTtCvG/Screenshot-20260615-114603.jpg", name: "facewash", price: 199},
+{img: "https://i.postimg.cc/DJ87cKj5/Screenshot-20260615-114711.jpg", name: "cap pack of 2", price: 290},
+{img: "https://i.postimg.cc/YGhtxwnx/Screenshot-20260615-114807.jpg", name: "glassess", price: 249},
+{img: "https://i.postimg.cc/xJc9PSxG/Screenshot-20260615-114818.jpg", name: "glassess", price: 349},
+{img: "https://i.postimg.cc/5HPxvt36/Screenshot-20260615-114831.jpg", name: "glassess", price: 399},
+{img: "https://i.postimg.cc/CdRKGbXW/Screenshot-20260615-114846.jpg", name: "glassess", price: 449},
+{img: "https://i.postimg.cc/mz5gxrz5/Screenshot-20260615-114903.jpg", name: "glasses", price: 199},
+{img: "https://i.postimg.cc/S2sxt9s7/Screenshot-20260615-114918.jpg", name: "glassess", price: 299},
+{img: "https://i.postimg.cc/9RnQ3fwH/Screenshot-20260615-114930.jpg", name: "glassess", price: 249},
+{img: "https://i.postimg.cc/xk9CMhVW/Screenshot-20260615-114940.jpg", name: "glassess", price: 349}
+];
+
+let selectedSizes = {};
+let currentOrder = {};
+let uploadedFile = null;
+
+function getSizeOptions(i){
+  let n = i + 1;
+  if(n <= 31) return ['S','M','L','XL','XXL'];
+  if(n >= 32 && n <= 48) return ['28','30','32'];
+  if(n >= 49 && n <= 55) return ['6','7','8','9'];
+  return [];
+}
+
+window.onload = function(){
+  let html = "";
+  products.forEach((p, i) => {
+    let sizes = getSizeOptions(i);
+    let sizeBtn = '';
+    let sizeOptions = '';
+    if(sizes.length > 0){
+      sizeBtn = `<button class="size-btn" onclick="toggleSize(${i})">Select Size</button>`;
+      let options = sizes.map(s => `<button onclick="selectSize(${i},'${s}')">${s}</button>`).join('');
+      sizeOptions = `<div class="size-options" id="size${i}">${options}</div>`;
+    }
+    html += `
+    <div class="card">
+      <img src="${p.img}" onerror="this.src='https://via.placeholder.com/140x140?text=No+Image'">
+      <h4>${p.name}</h4>
+      <p>₹${p.price}</p>
+      <div class="btns">
+        ${sizeBtn}
+        ${sizeOptions}
+        <button class="buy-now" onclick="buyNow(${i})">Buy Now</button>
+        <button class="add-cart" onclick="addCart(${i})">Add Cart</button>
+        <button class="view" onclick="viewProduct(${i})">View</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById('products').innerHTML = html;
+  setTimeout(()=>{ document.getElementById('welcomeScreen').remove(); }, 5000);
+  loadDeliveryDays();
+}
+
+function toggleSize(i){
+  let box = document.getElementById('size'+i);
+  box.style.display = box.style.display == 'grid'? 'none' : 'grid';
+}
+
+function selectSize(i, size){
+  selectedSizes[i] = size;
+  document.querySelectorAll('#size'+i+' button').forEach(btn=>{
+    btn.classList.remove('active');
+    if(btn.innerText == size) btn.classList.add('active');
+  });
+  showToast("Size " + size + " selected");
+}
+
+function buyNow(i){
+  let sizes = getSizeOptions(i);
+  if(sizes.length > 0 &&!selectedSizes[i]){
+    alert("Pehle size select karo");
+    toggleSize(i);
+    return;
+  }
+  let p = products[i];
+  currentOrder = {name:p.name, price:p.price, size:selectedSizes[i] || 'Free Size'};
+  document.getElementById('orderSummary').innerText = `${p.name} - Size: ${currentOrder.size} - ₹${p.price}`;
+  document.getElementById('orderConfirm').style.display = 'flex';
+  document.getElementById('qrBox').style.display = 'none';
+  document.getElementById('uploadSection').style.display = 'none';
+}
+
+function closeOrder(){
+  document.getElementById('orderConfirm').style.display = 'none';
+  document.getElementById('custName').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custAddress').value = '';
+  uploadedFile = null;
+  document.getElementById('previewImg').style.display = 'none';
+}
+
+function paySelect(method){
+  currentOrder.method = method;
+  if(method!= 'Cash on Delivery'){
+    document.getElementById('qrBox').style.display = 'block';
+  }
+  document.getElementById('uploadSection').style.display = 'block';
+}
+
+function previewFile(){
+  let file = document.getElementById('fileInput').files[0];
+  if(file){
+    uploadedFile = file;
+    let reader = new FileReader();
+    reader.onload = function(e){
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewImg').style.display = 'block';
+    }
+    reader.readAsDataURL(file);
+  }
+}
+
+function confirmOrder(){
+  let name = document.getElementById('custName').value.trim();
+  let phone = document.getElementById('custPhone').value.trim();
+  let address = document.getElementById('custAddress').value.trim();
+
+  if(!name ||!phone ||!address){
+    alert("❌ Naam, Mobile aur Address sab bharna zaroori hai");
+    return;
+  }
+  if(phone.length < 10){
+    alert("❌ Sahi 10 digit mobile number dalo");
+    return;
+  }
+  if(currentOrder.method!= 'Cash on Delivery' &&!uploadedFile){
+    alert("❌ Pehle payment karke screenshot upload karo");
+    return;
+  }
+
+  closeOrder();
+  showToast("✅ Order Confirm! WhatsApp khul raha hai");
+
+  let msg = `🛒 NEW ORDER E_HUB\n👤 Naam: ${name}\n📱 Mobile: ${phone}\n📍 Address: ${address}\n\n📦 Product: ${currentOrder.name}\n📏 Size: ${currentOrder.size}\n💰 Price: ₹${currentOrder.price}\n💳 Payment: ${currentOrder.method}`;
+
+  window.open(`https://wa.me/919523554788?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function addCart(i){
+  let sizes = getSizeOptions(i);
+  if(sizes.length > 0 &&!selectedSizes[i]){
+    alert("Pehle size select karo");
+    toggleSize(i);
+    return;
+  }
+  showToast(products[i].name + " Size " + (selectedSizes[i] || 'Free Size') + " cart me add hua");
+}
+
+function viewProduct(i){
+  let p = products[i];
+  document.getElementById('modalImg').src = p.img;
+  document.getElementById('modalName').innerText = p.name;
+  document.getElementById('modalPrice').innerText = "Price: ₹" + p.price;
+  document.getElementById('productModal').style.display = 'flex';
+}
+
+function showOrders(){
+  const days = prompt("Delivery days change karo:", localStorage.getItem('deliveryDays') || '7');
+  const numDays = Number(days);
+  if(days &&!isNaN(numDays) && numDays > 0){
+    localStorage.setItem('deliveryDays', numDays);
+    loadDeliveryDays();
+    showToast("Delivery days update ho gaye!");
+  }
+}
+
+function loadDeliveryDays(){
+  let days = localStorage.getItem('deliveryDays') || '7';
+  document.getElementById('deliveryText').innerText = days + ' days me product aa jayega';
+}
+
+function showToast(msg){
+  let t = document.getElementById('toast');
+  t.innerText = msg;
+  t.style.display = 'block';
+  setTimeout(()=> t.style.display = 'none', 2500);
+}
+
+setTimeout(()=>{
+  let welcome = document.getElementById('welcomeScreen');
+  if(welcome) welcome.remove();
+}, 5000);
+</script>
+</body>
+</html>
